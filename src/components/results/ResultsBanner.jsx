@@ -1,50 +1,101 @@
 import React from 'react';
 import { Typography, Box, Chip, Container, Stack } from '@mui/material';
-import { Users, MapPin } from 'lucide-react';
+import { Users, MapPin, BarChart3 } from 'lucide-react';
 
-const ResultsBanner = ({ totalVotes }) => {
+const ResultsBanner = ({ totalVotes = 0 }) => {
   return (
-    <Container maxWidth="lg" sx={{ pt: 4, mb: 6 }}>
-      <Box 
-        sx={{ 
-          p: { xs: 4, md: 6 }, 
-          background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', 
-          color: '#fff', 
-          borderRadius: '32px', 
-          boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' 
+    <Container maxWidth="lg" sx={{ pt: 2, mb: 6 }}>
+      <Box
+        sx={{
+          borderRadius: '28px',
+          overflow: 'hidden',
+          boxShadow:
+            '0 30px 60px -20px rgba(15,23,42,0.6), inset 0 1px 0 rgba(255,255,255,0.15)',
+          background:
+            'linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.1))',
+          backdropFilter: 'blur(12px)',
         }}
       >
-        <Typography variant="h3" sx={{ fontWeight: 900, mb: 2, letterSpacing: '-1px' }}>
-          Conteo <Box component="span" sx={{ color: '#38bdf8' }}>Oficial</Box>
-        </Typography>
-        
-        <Typography sx={{ opacity: 0.8, fontSize: '1.1rem', maxWidth: '700px', mb: 4 }}>
-          Resultados consolidados que combinan registros de campo y participación ciudadana abierta.
-        </Typography>
+        <Box
+          sx={{
+            px: { xs: 3, md: 8 },
+            pt: { xs: 5, md: 8 },
+            pb: { xs: 6, md: 7 },
+            background:
+              'linear-gradient(135deg, #0b1025 0%, #1e1b4b 45%, #312e81 100%)',
+            color: '#fff',
+          }}
+        >
+          {/* TÍTULO CON TIPOGRAFÍA IMPACTANTE */}
+          <Typography
+            sx={{
+              fontWeight: 900,
+              fontSize: { xs: '2.4rem', md: '4.6rem' },
+              lineHeight: 1.05,
+              letterSpacing: '-0.04em',
+              mb: 2,
+            }}
+          >
+            Conteo{' '}
+            <Box component="span" sx={{ color: '#38bdf8' }}>
+              Oficial
+            </Box>
+          </Typography>
 
-        <Stack direction="row" spacing={2} flexWrap="wrap" gap={2}>
-          <Chip 
-            icon={<Users size={18} color="#38bdf8" />}
-            label={`Votos Totales: ${totalVotes.toLocaleString()}`} 
-            sx={{ 
-              bgcolor: 'rgba(255,255,255,0.1)', 
-              color: '#fff', 
-              fontWeight: 700, 
-              p: 1,
-              backdropFilter: 'blur(4px)'
-            }} 
-          />
-          <Chip 
-            icon={<MapPin size={18} color="#22c55e" />}
-            label="Ubicaciones Activas" 
-            sx={{ 
-              bgcolor: 'rgba(34,197,94,0.1)', 
-              color: '#22c55e', 
-              fontWeight: 700,
-              backdropFilter: 'blur(4px)'
-            }} 
-          />
-        </Stack>
+          {/* DESCRIPCIÓN REFINADA */}
+          <Typography
+            sx={{
+              maxWidth: 720,
+              mb: 4,
+              fontSize: { xs: '0.95rem', md: '1.2rem' },
+              color: 'rgba(255,255,255,0.75)',
+              fontWeight: 400,
+            }}
+          >
+            Resultados consolidados en tiempo real que combinan registros de campo 
+            y participación ciudadana abierta bajo auditoría del sistema.
+          </Typography>
+
+          {/* CHIPS ESTILO GLASSMORPHISM */}
+          <Stack
+            direction="row"
+            spacing={2}
+            flexWrap="wrap"
+            useFlexGap
+          >
+            <Chip
+              icon={<Users size={18} color="#38bdf8" />}
+              label={`Votos Totales: ${totalVotes.toLocaleString()}`}
+              sx={{
+                px: 1.5,
+                height: 42,
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                color: '#fff',
+                borderRadius: '14px',
+                bgcolor: 'rgba(255,255,255,0.12)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255,255,255,0.15)',
+              }}
+            />
+
+            <Chip
+              icon={<MapPin size={18} color="#22c55e" />}
+              label="Ubicaciones Activas"
+              sx={{
+                px: 1.5,
+                height: 42,
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                color: '#22c55e',
+                borderRadius: '14px',
+                bgcolor: 'rgba(34,197,94,0.12)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(34,197,94,0.35)',
+              }}
+            />
+          </Stack>
+        </Box>
       </Box>
     </Container>
   );

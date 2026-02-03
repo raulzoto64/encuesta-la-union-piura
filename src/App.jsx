@@ -4,37 +4,26 @@ import { Box } from '@mui/material';
 import CssBaseline from '@mui/material/CssBaseline';
 
 // Importación de componentes
-import Home from './components/Home/Home';
-import Survey from './components/Survey';
+import HomePage from './components/home/Home';
+import Survey from './components/survey/Survey';
 import Results from './components/results/Results';
 import PollingStations from './components/PollingStations';
-import CandidateManager from './components/CandidateManager'; // <-- Nuevo componente
-import Navbar from './components/Navbar';
+import CandidateManager from './components/candidate/CandidateManager';
+import DistrictComments from './components/comments/DistrictComments';
+import Navbar from './components/Navbar'; // Este ahora solo se verá en PC
+import MobileNavbar from './components/MobileNavbar'; // El nuevo para celular
 import AuthPage from './components/Login';
 
 const theme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#1a237e' }, // Ajustado al azul oscuro que usamos
+    primary: { main: '#1a237e' },
     secondary: { main: '#3b82f6' },
     background: { default: '#f8fafc' },
   },
   typography: {
     fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
     h4: { fontWeight: 900 },
-  },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        body: {
-          margin: 0,
-          padding: 0,
-          width: '100%',
-          overflowX: 'hidden',
-          backgroundColor: '#f8fafc',
-        },
-      },
-    },
   },
 });
 
@@ -49,9 +38,9 @@ function App() {
             flexDirection: 'column', 
             minHeight: '100vh',
             width: '100%',
-            position: 'relative'
           }}
         >
+          {/* Menú Superior (Solo PC) */}
           <Navbar />
           
           <Box 
@@ -59,24 +48,24 @@ function App() {
             sx={{ 
               flexGrow: 1, 
               width: '100%',
-              maxWidth: '100%', 
-              overflowX: 'hidden',
+              maxWidth: '100%',
+              // En móvil, el contenido empieza desde arriba (top: 0)
+              // porque ocultamos el Navbar superior celeste.
             }}
           >
             <Routes>
-              {/* Rutas principales */}
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/encuesta" element={<Survey />} />
               <Route path="/resultados" element={<Results />} />
               <Route path="/lugares" element={<PollingStations />} />
-              
-              {/* Gestión de Candidatos con Cloudinary */}
               <Route path="/candidatos" element={<CandidateManager />} />
-              
-              {/* Autenticación */}
+              <Route path="/comentarios-distrito" element={<DistrictComments />} />
               <Route path="/login" element={<AuthPage />} />
             </Routes>
           </Box>
+
+          {/* Menú Inferior (Solo Celular) */}
+          <MobileNavbar />
         </Box>
       </Router>
     </ThemeProvider>
