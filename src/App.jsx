@@ -4,7 +4,7 @@ import { Box } from '@mui/material';
 import CssBaseline from '@mui/material/CssBaseline';
 
 // Importación de componentes
-import HomePage from './components/home/Home';
+import Home from './components/Home/Home';
 import Survey from './components/survey/Survey';
 import Results from './components/results/Results';
 import PollingStations from './components/PollingStations';
@@ -54,7 +54,7 @@ function App() {
             }}
           >
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={<Home />} />
               <Route path="/encuesta" element={<Survey />} />
               <Route path="/resultados" element={<Results />} />
               <Route path="/lugares" element={<PollingStations />} />

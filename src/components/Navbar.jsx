@@ -7,7 +7,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Users, BarChart3, MapPin, FileText, Menu as MenuIcon, 
-  X, LogIn, LogOut, UserPlus // Añadido UserPlus para candidatos
+  X, LogIn, LogOut, UserPlus, MessageSquare // Añadido MessageSquare para comentarios
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -42,9 +42,18 @@ const Navbar = () => {
     navItems.push({ label: 'Candidatos', path: '/candidatos', icon: <UserPlus size={20} /> });
   }
 
-  // 2. Mostrar "Lugares" si NO es rol_id 3 (Cero restricciones para admin/otros)
+  // 2. Mostrar "Lugares" si NO es rol_id 3
   if (user && user.rol_id !== 3) {
     navItems.push({ label: 'Lugares', path: '/lugares', icon: <MapPin size={20} /> });
+  }
+
+  // 3. NUEVO: Mostrar "Comentarios" (Visible para usuarios registrados)
+  if (user) {
+    navItems.push({ 
+      label: 'Comentarios', 
+      path: '/comentarios-distrito', 
+      icon: <MessageSquare size={20} /> 
+    });
   }
 
   const handleDrawerToggle = () => setMobileOpen(!mobileOpen);

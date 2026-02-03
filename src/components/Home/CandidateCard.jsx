@@ -2,10 +2,21 @@ import React from 'react';
 import { Typography, Card, CardContent, Box, Rating, Avatar } from '@mui/material';
 
 const CandidateCard = ({ name, party, photo_url, votes, stars }) => {
+  // LOG PARA VERIFICAR DATOS
+  console.log(`Candidato: ${name} | Imagen: ${photo_url ? 'OK' : 'VACÍA'}`);
+
   return (
     <Box sx={{ 
-      width: { xs: 'calc(50% - 6px)', md: 'calc(25% - 24px)' }, 
-      display: 'flex' 
+      // Ajustamos el ancho para que en escritorio ocupe el 25% real del contenedor
+      width: { 
+        xs: 'calc(50% - 12px)', // 2 columnas en móvil
+        sm: 'calc(33.33% - 20px)', // 3 columnas en tablet
+        md: 'calc(25% - 24px)'  // 4 columnas en PC
+      }, 
+      display: 'flex',
+      flexDirection: 'column',
+      minWidth: { xs: '140px', md: '200px' }, // Evita que se colapse demasiado
+      mb: 3
     }}>
       <Card elevation={0} sx={{ 
         borderRadius: 4, 
@@ -14,21 +25,22 @@ const CandidateCard = ({ name, party, photo_url, votes, stars }) => {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        width: '100%',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        width: '100%', 
+        transition: 'all 0.3s ease',
         '&:hover': { 
           transform: 'translateY(-8px)',
-          boxShadow: '0 12px 20px -10px rgba(0,0,0,0.1)' 
+          boxShadow: '0 12px 25px -10px rgba(0,0,0,0.1)',
+          borderColor: '#3b82f6'
         }
       }}>
-        {/* CONTENEDOR DE IMAGEN CUADRADA */}
+        {/* IMAGEN */}
         <Box sx={{ p: 1.5 }}>
           <Box sx={{ 
             width: '100%', 
-            aspectRatio: '1/1', // Esto fuerza a que sea un cuadrado perfecto
+            aspectRatio: '1/1', 
             borderRadius: 3,
             overflow: 'hidden',
-            bgcolor: '#e2e8f0'
+            bgcolor: '#e2e8f0', // Color de fondo si la imagen no carga
           }}>
             <Avatar 
               src={photo_url} 
@@ -36,57 +48,47 @@ const CandidateCard = ({ name, party, photo_url, votes, stars }) => {
               sx={{ 
                 width: '100%', 
                 height: '100%',
-                objectFit: 'cover', // Asegura que la foto llene el cuadrado sin deformarse
-                transition: 'transform 0.5s ease',
-                '&:hover': { transform: 'scale(1.05)' }
+                objectFit: 'cover',
+                '& img': { objectFit: 'cover' } 
               }}
-            />
+            >
+              {!photo_url && name?.charAt(0)}
+            </Avatar>
           </Box>
         </Box>
         
-        {/* INFORMACIÓN ABAJO */}
+        {/* CONTENIDO */}
         <CardContent sx={{ 
-          pt: 0.5, 
+          pt: 0, 
           pb: 2, 
           px: 2, 
           textAlign: 'center', 
           flexGrow: 1, 
           display: 'flex', 
-          flexDirection: 'column' 
+          flexDirection: 'column'
         }}>
           <Typography sx={{ 
             fontWeight: 900, 
-            color: '#0f172a', 
+            color: '#1e293b', 
             fontSize: { xs: '0.85rem', md: '1rem' }, 
-            mb: 0.5, 
             lineHeight: 1.2,
-            minHeight: '2.4em', // Reserva espacio para 2 líneas si el nombre es largo
+            mb: 0.5,
+            minHeight: '2.4em',
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden'
           }}>
-            {name}
+            {name || "Sin Nombre"}
           </Typography>
           
-          <Rating 
-            value={stars} 
-            readOnly 
-            size="small" 
-            precision={0.5} 
-            sx={{ color: '#fbbf24', mb: 1.5, mx: 'auto' }} 
-          />
+          <Rating value={stars || 0} readOnly size="small" precision={0.5} sx={{ mb: 2, mx: 'auto' }} />
 
-          {/* ESTADÍSTICAS AL FINAL */}
-          <Box sx={{ 
-            mt: 'auto',
-            pt: 1.5,
-            borderTop: '1px solid #e2e8f0',
-          }}>
-            <Typography sx={{ fontWeight: 800, fontSize: '0.75rem', color: '#1e293b', letterSpacing: '0.5px' }}>
-              {votes?.toLocaleString() || 0} VOTOS
+          <Box sx={{ mt: 'auto', pt: 1.5, borderTop: '1px solid #e2e8f0' }}>
+            <Typography sx={{ fontWeight: 800, fontSize: '0.8rem', color: '#0f172a' }}>
+              {Number(votes).toLocaleString()} VOTOS
             </Typography>
-            <Typography variant="caption" sx={{ color: '#3b82f6', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.6rem', display: 'block' }}>
+            <Typography variant="caption" sx={{ color: '#3b82f6', fontWeight: 700, textTransform: 'uppercase' }}>
               {party || 'Independiente'}
             </Typography>
           </Box>
