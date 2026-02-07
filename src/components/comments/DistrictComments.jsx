@@ -96,6 +96,7 @@ const DistrictComments = () => {
           created_at,
           nombre_autor,
           contenido,
+          pdf_url,
           imagen_url,
           sentimiento,
           location_id,

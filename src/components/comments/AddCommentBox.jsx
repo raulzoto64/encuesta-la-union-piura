@@ -4,7 +4,7 @@ import {
   TextField, IconButton, CircularProgress, Alert, Snackbar,
   MenuItem, Select, FormControl, InputLabel
 } from '@mui/material';
-import { Image as ImageIcon, Smile, X } from 'lucide-react';
+import { Image as ImageIcon, FileText, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 
@@ -22,6 +22,7 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
   const [loading, setLoading] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [pdfUrl, setPdfUrl] = useState(''); // Estado para el PDF
   const [sentimiento, setSentimiento] = useState('Optimista');
   const [selectedZona, setSelectedZona] = useState('');
   const [selectedCandidato, setSelectedCandidato] = useState('');
@@ -38,42 +39,42 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
     }
   }, []);
 
-  const handleOpen = () => {
-    console.log("📝 [ADD-BOX] Abriendo modal de creación");
-    setOpen(true);
-  };
+  const handleOpen = () => setOpen(true);
 
   const handleClose = () => {
     setOpen(false);
     setCommentText('');
     setImageUrl('');
+    setPdfUrl('');
     setSentimiento('Optimista');
     setSelectedZona('');
     setSelectedCandidato('');
   };
 
-  const handleFileUpload = async (e) => {
+  const handleFileUpload = async (e, type) => {
     const file = e.target.files[0];
     if (!file) return;
     
     setLoading(true);
-    console.log("☁️ [ADD-BOX] Subiendo imagen a Cloudinary...");
-    
     const data = new FormData();
     data.append("file", file);
     data.append("upload_preset", PRESET);
 
     try {
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { 
+      // Cloudinary detecta automáticamente si es imagen o raw (pdf)
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/upload`, { 
         method: "POST", 
         body: data 
       });
       const result = await res.json();
-      console.log("🖼️ [ADD-BOX] Imagen subida:", result.secure_url);
-      setImageUrl(result.secure_url);
+      
+      if (type === 'image') {
+        setImageUrl(result.secure_url);
+      } else {
+        setPdfUrl(result.secure_url);
+      }
     } catch (err) {
-      console.error("❌ [ADD-BOX] Error en upload:", err);
-      setAlert({ open: true, text: 'Error al subir imagen', type: 'error' });
+      setAlert({ open: true, text: 'Error al subir el archivo', type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -88,6 +89,7 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
       contenido: commentText,
       nombre_autor: `${user.nombre} ${user.apellido}`,
       imagen_url: imageUrl,
+      pdf_url: pdfUrl, // Se guarda el link del PDF
       usuario_id: user.id,
       sentimiento: sentimiento,
       location_id: selectedZona || null,
@@ -95,27 +97,19 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
       created_at: new Date()
     };
 
-    console.log("📡 [ADD-BOX] Insertando nuevo post:", newPost);
-
     try {
       const { data, error } = await supabase
         .from('posts')
         .insert([newPost])
-        .select(); // Usamos select para confirmar la inserción
+        .select();
 
       if (error) throw error;
-
-      console.log("✅ [ADD-BOX] Post creado exitosamente:", data);
 
       setAlert({ open: true, text: '¡Publicado en el muro!', type: 'success' });
       handleClose();
       
-      if (onPostCreated) {
-        console.log("🔄 [ADD-BOX] Notificando al padre para refrescar lista...");
-        onPostCreated(); 
-      }
+      if (onPostCreated) onPostCreated(); 
     } catch (err) {
-      console.error("💥 [ADD-BOX] Error al insertar:", err.message);
       setAlert({ open: true, text: err.message, type: 'error' });
     } finally {
       setLoading(false);
@@ -143,7 +137,7 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
               color: '#65676b', cursor: 'pointer', '&:hover': { bgcolor: '#e4e6eb' } 
             }}
           >
-            ¿Qué tienes en mente, {user.nombre}?
+            ¿Qué quieres comentar hoy, {user.nombre}?
           </Box>
         </Stack>
       </Paper>
@@ -153,14 +147,12 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
           position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
           width: { xs: '95%', sm: 550 }, bgcolor: 'white', borderRadius: 3, boxShadow: 24, p: 0, overflow: 'hidden'
         }}>
-          {/* Header */}
           <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #eee' }}>
             <Typography variant="h6" fontWeight={700} sx={{ flex: 1, textAlign: 'center' }}>Crear publicación</Typography>
             <IconButton onClick={handleClose} size="small" disabled={loading}><X /></IconButton>
           </Box>
 
           <Box sx={{ p: 2, maxHeight: '80vh', overflowY: 'auto' }}>
-            {/* User Info & Sentimiento */}
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
               <Avatar sx={{ bgcolor: '#1a237e' }}>{user.nombre?.[0]}</Avatar>
               <Box>
@@ -172,7 +164,7 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
                   sx={{ height: 25, fontSize: '0.75rem', borderRadius: 2, mt: 0.5, bgcolor: '#f0f2f5' }}
                 >
                   {SENTIMIENTOS.map((s) => (
-                    <MenuItem key={s.value} value={s.value}>{s.emoji} Me siento {s.value}</MenuItem>
+                    <MenuItem key={s.value} value={s.value}>{s.emoji} Me siente {s.value}</MenuItem>
                   ))}
                 </Select>
               </Box>
@@ -180,22 +172,34 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
 
             <TextField
               fullWidth multiline rows={3}
-              placeholder={`¿Qué estás pensando, ${user.nombre}?`}
+              placeholder={`¡Empieza a expresar tu opinión, ${user.nombre}!`}
               variant="standard"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               InputProps={{ disableUnderline: true, sx: { fontSize: '1.1rem' } }}
             />
 
+            {/* Preview de Imagen */}
             {imageUrl && (
               <Box sx={{ position: 'relative', mt: 2, borderRadius: 2, overflow: 'hidden', border: '1px solid #ddd' }}>
                 <img src={imageUrl} alt="preview" style={{ width: '100%', display: 'block' }} />
                 <IconButton 
                   onClick={() => setImageUrl('')}
-                  sx={{ position: 'absolute', top: 8, right: 8, bgcolor: 'rgba(0,0,0,0.6)', color: 'white', '&:hover': { bgcolor: 'black' } }}
+                  sx={{ position: 'absolute', top: 8, right: 8, bgcolor: 'rgba(0,0,0,0.6)', color: 'white' }}
                 >
                   <X size={18} />
                 </IconButton>
+              </Box>
+            )}
+
+            {/* Preview de PDF */}
+            {pdfUrl && (
+              <Box sx={{ mt: 2, p: 1.5, bgcolor: '#f1f5f9', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px solid #cbd5e1' }}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <FileText color="#ef4444" size={20} />
+                  <Typography variant="body2" noWrap sx={{ maxWidth: 200 }}>Documento PDF cargado</Typography>
+                </Stack>
+                <IconButton size="small" onClick={() => setPdfUrl('')}><X size={18} /></IconButton>
               </Box>
             )}
 
@@ -207,7 +211,7 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
                   value={selectedZona}
                   onChange={(e) => setSelectedZona(e.target.value)}
                 >
-                  <MenuItem value=""><em>Ninguna en específico</em></MenuItem>
+                  <MenuItem value=""><em>Ninguna</em></MenuItem>
                   {zonas.map(z => <MenuItem key={z.id} value={z.id}>{z.zona_nombre}</MenuItem>)}
                 </Select>
               </FormControl>
@@ -219,21 +223,25 @@ const AddCommentBox = ({ onPostCreated, zonas = [], candidates = [] }) => {
                   value={selectedCandidato}
                   onChange={(e) => setSelectedCandidato(e.target.value)}
                 >
-                  <MenuItem value=""><em>Ninguno en específico</em></MenuItem>
+                  <MenuItem value=""><em>Ninguno</em></MenuItem>
                   {candidates.map(c => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
                 </Select>
               </FormControl>
             </Stack>
 
+            {/* Acciones de Adjuntos */}
             <Paper variant="outlined" sx={{ p: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, mb: 2 }}>
               <Typography variant="body2" fontWeight={600}>Añadir a tu publicación</Typography>
               <Stack direction="row" spacing={1}>
+                {/* Botón Imagen */}
                 <IconButton component="label" sx={{ color: '#45bd62' }} disabled={loading}>
-                  <input hidden accept="image/*" type="file" onChange={handleFileUpload} />
+                  <input hidden accept="image/*" type="file" onChange={(e) => handleFileUpload(e, 'image')} />
                   <ImageIcon />
                 </IconButton>
-                <IconButton sx={{ color: '#f7b928' }}>
-                  <Smile />
+                {/* Botón PDF */}
+                <IconButton component="label" sx={{ color: '#ef4444' }} disabled={loading}>
+                  <input hidden accept="application/pdf" type="file" onChange={(e) => handleFileUpload(e, 'pdf')} />
+                  <FileText />
                 </IconButton>
               </Stack>
             </Paper>

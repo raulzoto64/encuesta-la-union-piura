@@ -1,175 +1,103 @@
-import React, { useEffect, useState } from 'react';
-import { Box, Typography, Stack, Container, Divider } from '@mui/material';
-import { MessageSquare, Lightbulb, Users, MessageCircle, BarChart3 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import React from 'react';
+import { Typography, Box, Chip, Container, Stack } from '@mui/material';
+import { Users, Radio, Edit3 } from 'lucide-react';
 
-const OpinionsBanner = ({ totalPosts: postsFromProps, totalComments: commentsFromProps }) => {
-  const [stats, setStats] = useState({
-    posts: 0,
-    comments: 0,
-    totalGuardado: 0
-  });
-
-  useEffect(() => {
-    if (postsFromProps !== undefined && commentsFromProps !== undefined) {
-      setStats({
-        posts: postsFromProps,
-        comments: commentsFromProps,
-        totalGuardado: (postsFromProps || 0) + (commentsFromProps || 0)
-      });
-    } else {
-      fetchAllStats();
-    }
-  }, [postsFromProps, commentsFromProps]);
-
-  useEffect(() => {
-    const channel = supabase
-      .channel('banner-realtime-stats')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => fetchAllStats())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comments' }, () => fetchAllStats())
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  const fetchAllStats = async () => {
-    const [resPosts, resComments] = await Promise.all([
-      supabase.from('posts').select('*', { count: 'exact', head: true }),
-      supabase.from('post_comments').select('*', { count: 'exact', head: true })
-    ]);
-
-    const pCount = resPosts.count || 0;
-    const cCount = resComments.count || 0;
-
-    setStats({
-      posts: pCount,
-      comments: cCount,
-      totalGuardado: pCount + cCount
-    });
-  };
-
+const OpinionsBanner = ({ 
+  totalVotes = 9, 
+  status = "Activa" 
+}) => {
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 6 }}>
+    <Container maxWidth="lg" sx={{ pt: 2, mb: 6 }}>
+      {/* CONTENEDOR CON EFECTO CRISTAL */}
       <Box
         sx={{
-          background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
-          borderRadius: { xs: '30px', md: '40px' },
-          p: { xs: 4, md: 7 },
-          position: 'relative',
+          borderRadius: '28px',
           overflow: 'hidden',
-          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)',
+          boxShadow: '0 30px 60px -20px rgba(15,23,42,0.6), inset 0 1px 0 rgba(255,255,255,0.15)',
+          background: 'linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.1))',
+          backdropFilter: 'blur(12px)',
         }}
       >
-        <Box sx={{ position: 'absolute', top: -100, left: -100, width: 300, height: 300, borderRadius: '50%', background: 'rgba(56, 189, 248, 0.05)', zIndex: 0 }} />
-        <Box sx={{ position: 'absolute', bottom: -50, right: -50, width: 200, height: 200, borderRadius: '50%', background: 'rgba(56, 189, 248, 0.08)', zIndex: 0 }} />
-
-        <Stack spacing={4} sx={{ position: 'relative', zIndex: 1 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <Users size={20} color="#38bdf8" />
-            <Typography variant="overline" sx={{ color: '#38bdf8', fontWeight: 800, letterSpacing: '0.15em' }}>
-              La Voz de nuestra Comunidad
-            </Typography>
-          </Stack>
-
-          <Box>
-            <Typography
-              sx={{
-                color: '#fff',
-                fontWeight: 900,
-                fontSize: { xs: '2.4rem', md: '4rem' },
-                lineHeight: 1,
-                letterSpacing: '-0.03em',
-                mb: 2
-              }}
-            >
-              {stats.totalGuardado} Opiniones Guardadas
-            </Typography>
-            
-            <Typography
-              sx={{
-                color: 'rgba(255,255,255,0.85)',
-                fontSize: { xs: '1.1rem', md: '1.3rem' },
-                maxWidth: '850px',
-                lineHeight: 1.6,
-                fontWeight: 400
-              }}
-            >
-              Cada necesidad y propuesta enviada fortalece nuestra unión. 
-              <strong> El pueblo y los líderes municipales están atentos</strong> a este mapa de realidades para priorizar las soluciones que tu zona merece. 
-              ¡Tu aporte es el motor del cambio!
-            </Typography>
-          </Box>
-
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
-
-          <Stack 
-            direction={{ xs: 'column', sm: 'row' }} 
-            spacing={2} 
-            sx={{ alignItems: 'center' }}
+        <Box
+          sx={{
+            px: { xs: 3, md: 8 },
+            pt: { xs: 5, md: 8 },
+            pb: { xs: 6, md: 7 },
+            background: 'linear-gradient(135deg, #0b1025 0%, #1e1b4b 45%, #312e81 100%)',
+            color: '#fff',
+          }}
+        >
+          {/* TÍTULO ENFOCADO A LA ACCIÓN */}
+          <Typography
+            sx={{
+              fontWeight: 900,
+              fontSize: { xs: '2.4rem', md: '4rem' }, // Un poco más pequeño para dar espacio
+              lineHeight: 1.05,
+              letterSpacing: '-0.04em',
+              mb: 2,
+            }}
           >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.5,
-                bgcolor: 'rgba(255,255,255,0.07)',
-                color: '#fff',
-                px: 3,
-                py: 2,
-                borderRadius: '20px',
-                border: '1px solid rgba(255,255,255,0.1)',
-                width: { xs: '100%', sm: 'auto' }
-              }}
-            >
-              <MessageSquare size={18} color="#38bdf8" />
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                <strong>{stats.posts}</strong> Situaciones reportadas
-              </Typography>
+            Registra tu opinión y {' '}
+            <Box component="span" sx={{ color: '#38bdf8' }}>
+              Hazte Escuchar
             </Box>
+          </Typography>
 
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.5,
-                bgcolor: 'rgba(255,255,255,0.07)',
-                color: '#fff',
-                px: 3,
-                py: 2,
-                borderRadius: '20px',
-                border: '1px solid rgba(255,255,255,0.1)',
-                width: { xs: '100%', sm: 'auto' }
-              }}
-            >
-              <MessageCircle size={18} color="#38bdf8" />
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                <strong>{stats.comments}</strong> Voces en diálogo
-              </Typography>
-            </Box>
+          {/* SUBTÍTULO CON INSTRUCCIONES CLARAS */}
+          <Typography
+            sx={{
+              maxWidth: 700,
+              mb: 4,
+              fontSize: { xs: '0.95rem', md: '1.15rem' },
+              color: 'rgba(255,255,255,0.75)',
+              fontWeight: 400,
+              lineHeight: 1.6
+            }}
+          >
+            Completa tus datos, selecciona tu zona y elige a tu candidato. 
+            Tu comentario ayudará a priorizar las necesidades reales de nuestro distrito.
+          </Typography>
 
-            <Box
+          {/* CHIPS DE ESTADO */}
+          <Stack
+            direction="row"
+            spacing={2}
+            flexWrap="wrap"
+            useFlexGap
+          >
+            <Chip
+              icon={<Users size={18} color="#38bdf8" />}
+              label={`${totalVotes} Opiniones registradas`} 
               sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.5,
-                bgcolor: 'rgba(56, 189, 248, 0.15)',
-                color: '#38bdf8',
-                px: 3,
-                py: 2,
-                borderRadius: '20px',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
-                width: { xs: '100%', sm: 'auto' }
+                px: 1.5,
+                height: 42,
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                color: '#fff',
+                borderRadius: '14px',
+                bgcolor: 'rgba(255,255,255,0.12)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255,255,255,0.15)',
               }}
-            >
-              <Lightbulb size={18} className="animate-pulse" />
-              <Typography fontWeight={700} variant="body2">
-                Construyendo el futuro
-              </Typography>
-            </Box>
+            />
+
+            <Chip
+              icon={<Radio size={18} color="#22c55e" />}
+              label={`Encuesta: ${status}`}
+              sx={{
+                px: 1.5,
+                height: 42,
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                color: '#22c55e',
+                borderRadius: '14px',
+                bgcolor: 'rgba(34,197,94,0.12)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(34,197,94,0.35)',
+              }}
+            />
           </Stack>
-        </Stack>
+        </Box>
       </Box>
     </Container>
   );

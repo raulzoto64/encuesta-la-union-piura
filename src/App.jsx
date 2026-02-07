@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useState, useEffect } from 'react'; 
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Box } from '@mui/material';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -10,8 +11,8 @@ import Results from './components/results/Results';
 import PollingStations from './components/PollingStations';
 import CandidateManager from './components/candidate/CandidateManager';
 import DistrictComments from './components/comments/DistrictComments';
-import Navbar from './components/Navbar'; // Este ahora solo se verá en PC
-import MobileNavbar from './components/MobileNavbar'; // El nuevo para celular
+import Navbar from './components/Navbar'; 
+import MobileNavbar from './components/MobileNavbar'; 
 import AuthPage from './components/Login';
 
 const theme = createTheme({
@@ -28,44 +29,54 @@ const theme = createTheme({
 });
 
 function App() {
+  const [user, setUser] = useState(null);
+
+  const checkAuth = () => {
+    const savedUser = localStorage.getItem('user');
+    if (savedUser) {
+      setUser(JSON.parse(savedUser));
+    } else {
+      setUser(null);
+    }
+  };
+
+  useEffect(() => {
+    checkAuth();
+    // Escuchamos el evento para actualizar el estado global de inmediato
+    window.addEventListener('authChange', checkAuth);
+    window.addEventListener('storage', checkAuth); 
+
+    return () => {
+      window.removeEventListener('authChange', checkAuth);
+      window.removeEventListener('storage', checkAuth);
+    };
+  }, []);
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
-        <Box 
-          sx={{ 
-            display: 'flex', 
-            flexDirection: 'column', 
-            minHeight: '100vh',
-            width: '100%',
-          }}
-        >
-          {/* Menú Superior (Solo PC) */}
-          <Navbar />
+        <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
           
-          <Box 
-            component="main" 
-            sx={{ 
-              flexGrow: 1, 
-              width: '100%',
-              maxWidth: '100%',
-              // En móvil, el contenido empieza desde arriba (top: 0)
-              // porque ocultamos el Navbar superior celeste.
-            }}
-          >
+          <Navbar user={user} />
+          
+          <Box component="main" sx={{ flexGrow: 1, width: '100%', maxWidth: '100%' }}>
             <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/encuesta" element={<Survey />} />
-              <Route path="/resultados" element={<Results />} />
-              <Route path="/lugares" element={<PollingStations />} />
-              <Route path="/candidatos" element={<CandidateManager />} />
-              <Route path="/comentarios-distrito" element={<DistrictComments />} />
+              {/* Ruta principal: ahora DistrictComments siempre recibe el estado del user */}
+              <Route path="/" element={<DistrictComments user={user} />} />
+              
+              <Route path="/encuesta" element={<Survey user={user} />} />
+              <Route path="/resultados" element={<Results user={user} />} />
+              <Route path="/lugares" element={<PollingStations user={user} />} />
+              <Route path="/candidatos" element={<CandidateManager user={user} />} />
+              <Route path="/inicio" element={<Home user={user} />} />
+              
+              {/* Login libre: el usuario puede entrar aunque ya esté logueado */}
               <Route path="/login" element={<AuthPage />} />
             </Routes>
           </Box>
 
-          {/* Menú Inferior (Solo Celular) */}
-          <MobileNavbar />
+          <MobileNavbar user={user} />
         </Box>
       </Router>
     </ThemeProvider>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Container, Typography, Box, TextField, FormControl, Button,
   Stack, LinearProgress, Avatar, Card, CircularProgress,
@@ -22,7 +22,7 @@ const processImage = (file) => {
       img.src = event.target.result;
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 1080; // Calidad Instagram/Facebook
+        const MAX_WIDTH = 1080;
         let width = img.width;
         let height = img.height;
 
@@ -36,7 +36,6 @@ const processImage = (file) => {
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
         
-        // Compresión al 80% (Equilibrio perfecto peso/calidad)
         canvas.toBlob((blob) => {
           resolve(blob);
         }, "image/jpeg", 0.8);
@@ -45,7 +44,7 @@ const processImage = (file) => {
   });
 };
 
-// --- SUB-COMPONENTE 1: IDENTIDAD ---
+// --- SUB-COMPONENTES (Identidad, Voto, Social) ---
 const StepIdentity = ({ voter, setVoter, locations, onNext, loading }) => (
   <Stack spacing={3}>
     <Typography variant="h5" fontWeight={900} color="#1e1b4b">Identificación</Typography>
@@ -81,7 +80,6 @@ const StepIdentity = ({ voter, setVoter, locations, onNext, loading }) => (
   </Stack>
 );
 
-// --- SUB-COMPONENTE 2: VOTO ---
 const StepVote = ({ voter, setVoter, candidates, onBack, onNext, loading }) => (
   <Stack spacing={3}>
     <Button startIcon={<ChevronLeft size={18} />} onClick={onBack} sx={{ alignSelf: 'flex-start', color: '#64748b', fontWeight: 700 }}>
@@ -117,7 +115,6 @@ const StepVote = ({ voter, setVoter, candidates, onBack, onNext, loading }) => (
   </Stack>
 );
 
-// --- SUB-COMPONENTE 3: PUBLICACIÓN SOCIAL ---
 const StepSocialPost = ({ voter, setVoter, locations, candidates, onBack, onSubmit, loading }) => {
   const [isUploading, setIsUploading] = useState(false);
   const selectedLocation = locations.find(l => l.id === voter.locationId)?.zona_nombre;
@@ -129,7 +126,6 @@ const StepSocialPost = ({ voter, setVoter, locations, candidates, onBack, onSubm
     setIsUploading(true);
 
     try {
-      // Optimizamos antes de subir
       const optimizedBlob = await processImage(file);
       const data = new FormData();
       data.append("file", optimizedBlob);
@@ -153,7 +149,7 @@ const StepSocialPost = ({ voter, setVoter, locations, candidates, onBack, onSubm
       
       <Box sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: '20px', bgcolor: '#fff' }}>
         <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 1 }}>
-          <Avatar sx={{ bgcolor: '#1e1b4b' }}>{voter.firstName[0]}</Avatar>
+          <Avatar sx={{ bgcolor: '#1e1b4b' }}>{voter.firstName ? voter.firstName[0] : "V"}</Avatar>
           <Box>
             <Typography fontWeight={700} sx={{ lineHeight: 1 }}>{voter.firstName} {voter.lastName}</Typography>
             <Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }}>
@@ -242,23 +238,30 @@ const Survey = () => {
     setLoading(true);
     try {
       const full = `${voter.firstName} ${voter.lastName}`.trim().toUpperCase();
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const table = user.id ? "responses" : "responses_guests";
+      const userStr = localStorage.getItem("user");
+      const user = userStr ? JSON.parse(userStr) : {};
+      const targetTable = user.id ? "responses" : "responses_guests";
 
-      // 1. Guardar Voto
+      // 1. Guardar/Actualizar Voto Estadístico
       const payloadVote = {
         nombre_votante: full,
         candidate_id: voter.candidateId,
         location_id: voter.locationId,
         latitude: data.coords.lat,
         longitude: data.coords.lng,
+        imagen_url: voter.imageUrl || null // También lo guardamos aquí como respaldo
       };
       if (user.id) payloadVote.registrador_id = user.id;
-      await supabase.from(table).upsert(payloadVote, { onConflict: 'nombre_votante' });
+      
+      const { error: voteError } = await supabase
+        .from(targetTable)
+        .upsert(payloadVote, { onConflict: 'nombre_votante' });
 
-      // 2. Guardar Post Social
+      if (voteError) throw voteError;
+
+      // 2. Guardar Publicación Social (Solo al final)
       if (nextStep === "FINAL") {
-        await supabase.from('posts').insert([{
+        const { error: postError } = await supabase.from('posts').insert([{
           usuario_id: user.id || null,
           nombre_autor: full,
           contenido: voter.comment || "Voto registrado exitosamente.",
@@ -268,13 +271,16 @@ const Survey = () => {
           candidate_id: voter.candidateId
         }]);
 
+        if (postError) throw postError;
+
         setSuccess(true);
         setTimeout(() => navigate("/comentarios-distrito"), 2000); 
       } else {
         setStep(nextStep);
       }
     } catch (err) {
-      alert("Error: " + err.message);
+      console.error("Error en registro:", err);
+      alert("Error al guardar: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -303,6 +309,7 @@ const Survey = () => {
               <Stack alignItems="center" spacing={3} sx={{ py: 4 }}>
                 <Avatar sx={{ bgcolor: "#dcfce7", width: 80, height: 80 }}><CheckCircle2 size={40} color="#16a34a" /></Avatar>
                 <Typography variant="h5" fontWeight={900}>¡Completado!</Typography>
+                <Typography color="text.secondary">Tu voto y comentario han sido publicados.</Typography>
               </Stack>
             </Fade>
           ) : (
