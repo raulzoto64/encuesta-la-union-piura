@@ -78,58 +78,55 @@ const AuthPage = () => {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setErrorMsg('');
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg('');
 
-  try {
-    let userData;
+    try {
+      let userData;
+      if (tabValue === 1) {
+        const { data, error } = await supabase
+          .from('usuarios')
+          .insert([{ 
+            nombre: formData.name, 
+            apellido: formData.lastName, 
+            email: formData.email, 
+            password: formData.password,
+            rol_id: 3 
+          }])
+          .select().single();
+        if (error) throw error;
+        userData = data;
+      } else {
+        const { data, error } = await supabase
+          .from('usuarios')
+          .select('*')
+          .eq('email', formData.email)
+          .eq('password', formData.password)
+          .single();
+        if (error || !data) throw new Error("Credenciales incorrectas");
+        userData = data;
+      }
 
-    if (tabValue === 1) {
-      // --- REGISTRO ---
-      const { data, error } = await supabase
-        .from('usuarios')
-        .insert([{ 
-          nombre: formData.name, 
-          apellido: formData.lastName, 
-          email: formData.email, 
-          password: formData.password,
-          rol_id: 3 
-        }])
-        .select().single();
-      
-      if (error) throw error;
-      userData = data;
-    } else {
-      // --- LOGIN ---
-      const { data, error } = await supabase
-        .from('usuarios')
-        .select('*')
-        .eq('email', formData.email)
-        .eq('password', formData.password)
-        .single();
+      // 1. Guardar
+      localStorage.setItem('user', JSON.stringify(userData));
 
-      if (error || !data) throw new Error("Credenciales incorrectas");
-      userData = data;
+      // 2. Avisar a App.js
+      window.dispatchEvent(new Event('authChange'));
+
+      // 3. NAVEGACIÓN CRÍTICA: 
+      // Si el componente DistrictComments sigue saliendo en blanco,
+      // la forma infalible es usar window.location.origin
+      setTimeout(() => {
+        window.location.href = '/'; 
+      }, 100);
+
+    } catch (error) {
+      setErrorMsg(error.message);
+    } finally {
+      setLoading(false);
     }
-
-    // 1. Guardar en storage
-    localStorage.setItem('user', JSON.stringify(userData));
-
-    // 2. DISPARAR EVENTO PERSONALIZADO (Esto avisa a los otros componentes)
-    window.dispatchEvent(new Event('storage')); 
-    // O mejor aún, un evento específico si el componente Home escucha 'authChange'
-    window.dispatchEvent(new Event('authChange'));
-
-    // 3. Navegar
-    navigate('/', { replace: true });
-
-  } catch (error) {
-    setErrorMsg(error.message);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   const textFieldStyle = {
     '& .MuiInput-underline:after': { borderBottomColor: '#1a237e' },

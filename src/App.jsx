@@ -1,10 +1,9 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useState, useEffect } from 'react'; 
+import { useState, useEffect } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { Box } from '@mui/material';
+import { Box, CircularProgress } from '@mui/material';
 import CssBaseline from '@mui/material/CssBaseline';
 
-// Importación de componentes
 import Home from './components/Home/Home';
 import Survey from './components/survey/Survey';
 import Results from './components/results/Results';
@@ -22,14 +21,11 @@ const theme = createTheme({
     secondary: { main: '#3b82f6' },
     background: { default: '#f8fafc' },
   },
-  typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-    h4: { fontWeight: 900 },
-  },
 });
 
 function App() {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true); // Para evitar el flash en blanco
 
   const checkAuth = () => {
     const savedUser = localStorage.getItem('user');
@@ -38,44 +34,43 @@ function App() {
     } else {
       setUser(null);
     }
+    setLoading(false);
   };
 
   useEffect(() => {
     checkAuth();
-    // Escuchamos el evento para actualizar el estado global de inmediato
     window.addEventListener('authChange', checkAuth);
     window.addEventListener('storage', checkAuth); 
-
     return () => {
       window.removeEventListener('authChange', checkAuth);
       window.removeEventListener('storage', checkAuth);
     };
   }, []);
 
+  if (loading) return (
+    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+      <CircularProgress />
+    </Box>
+  );
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
-          
           <Navbar user={user} />
-          
-          <Box component="main" sx={{ flexGrow: 1, width: '100%', maxWidth: '100%' }}>
+          <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
             <Routes>
-              {/* Ruta principal: ahora DistrictComments siempre recibe el estado del user */}
-              <Route path="/" element={<DistrictComments user={user} />} />
-              
+              {/* Pasamos key={user?.id} para forzar al componente a reiniciarse cuando el user cambie */}
+              <Route path="/" element={<DistrictComments user={user} key={user ? user.id : 'guest'} />} />
               <Route path="/encuesta" element={<Survey user={user} />} />
               <Route path="/resultados" element={<Results user={user} />} />
               <Route path="/lugares" element={<PollingStations user={user} />} />
               <Route path="/candidatos" element={<CandidateManager user={user} />} />
               <Route path="/inicio" element={<Home user={user} />} />
-              
-              {/* Login libre: el usuario puede entrar aunque ya esté logueado */}
               <Route path="/login" element={<AuthPage />} />
             </Routes>
           </Box>
-
           <MobileNavbar user={user} />
         </Box>
       </Router>
